@@ -16,6 +16,21 @@
 
 LOCAL_PATH := $(call my-dir)
 
+# Charger mode runs before /data is available. Prefer first-stage metadata;
+# older non-A/B devices generally have a dedicated ext4 cache partition.
+include $(CLEAR_VARS)
+LOCAL_MODULE := lineage_charge_boot
+LOCAL_SRC_FILES := charge_boot.cpp
+LOCAL_STATIC_LIBRARIES := libbatterymonitor
+LOCAL_SHARED_LIBRARIES := libbase libcutils libhidlbase libutils android.hardware.health-V1-ndk
+LOCAL_CFLAGS := -Wall -Werror
+ifeq ($(BOARD_USES_METADATA_PARTITION),true)
+LOCAL_INIT_RC := lineage_charge_boot_metadata.rc
+else ifeq ($(BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE),ext4)
+LOCAL_INIT_RC := lineage_charge_boot_cache.rc
+endif
+include $(BUILD_EXECUTABLE)
+
 # Set lineage_charger_density to the density bucket of the device.
 lineage_charger_density := mdpi
 ifneq (,$(TARGET_SCREEN_DENSITY))

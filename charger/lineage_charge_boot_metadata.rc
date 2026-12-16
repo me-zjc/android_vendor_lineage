@@ -1,0 +1,19 @@
+# The metadata partition is mounted by first-stage init, including in charger mode.
+on post-fs
+    mkdir /metadata/charge_boot 0750 root system
+    exec - system system -- /system/bin/lineage_charge_boot --status /metadata/charge_boot/enabled
+
+on property:sys.lineage.charge_boot_request=1
+    write /metadata/charge_boot/enabled 1
+    exec - system system -- /system/bin/lineage_charge_boot --status /metadata/charge_boot/enabled
+
+on property:sys.lineage.charge_boot_request=0
+    rm /metadata/charge_boot/enabled
+    exec - system system -- /system/bin/lineage_charge_boot --status /metadata/charge_boot/enabled
+
+service lineage_charge_boot /system/bin/lineage_charge_boot /metadata/charge_boot/enabled
+    class charger
+    oneshot
+    user system
+    group system
+    capabilities SYS_BOOT WAKE_ALARM

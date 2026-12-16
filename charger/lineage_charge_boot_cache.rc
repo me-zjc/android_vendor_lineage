@@ -1,0 +1,28 @@
+on post-fs
+    mkdir /cache/charge_boot 0750 root system
+    exec - system system -- /system/bin/lineage_charge_boot --status /cache/charge_boot/enabled
+
+on property:sys.lineage.charge_boot_request=1
+    write /cache/charge_boot/enabled 1
+    exec - system system -- /system/bin/lineage_charge_boot --status /cache/charge_boot/enabled
+
+on property:sys.lineage.charge_boot_request=0
+    rm /cache/charge_boot/enabled
+    exec - system system -- /system/bin/lineage_charge_boot --status /cache/charge_boot/enabled
+
+# Don't start the helper with the rest of the charger class until cache is mounted.
+on charger
+    mount ext4 /dev/block/by-name/cache /cache wait ro nosuid nodev noexec
+    start lineage_charge_boot
+
+# Devices that continue booting without rebooting need a writable cache in fs.
+on early-fs && property:ro.bootmode=charger
+    umount /cache
+
+service lineage_charge_boot /system/bin/lineage_charge_boot /cache/charge_boot/enabled
+    class charger
+    disabled
+    oneshot
+    user system
+    group system
+    capabilities SYS_BOOT WAKE_ALARM
